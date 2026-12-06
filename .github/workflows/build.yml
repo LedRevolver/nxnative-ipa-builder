@@ -60,7 +60,21 @@ jobs:
           python -m pip install \
             lz4 capstone fonttools backports.zstd gdown
           python3 -m pip install lz4 "capstone>=5,<6" fonttools nsz zbic "backports.zstd; python_version < '3.14'"
- 
+
+      - name: Select compatible Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(
+            ls -d /Applications/Xcode*.app 2>/dev/null |
+            sort -V |
+            tail -n 1
+          )"
+          test -n "$XCODE_APP"
+          sudo xcode-select --switch "$XCODE_APP"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Download game files and keys
         env:
           GAME_URL: ${{ secrets.Game_URL }}
