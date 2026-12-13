@@ -23,7 +23,7 @@ permissions:
  
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 360
  
     steps:
@@ -61,19 +61,31 @@ jobs:
             lz4 capstone fonttools backports.zstd gdown
           python3 -m pip install lz4 "capstone>=5,<6" fonttools nsz zbic "backports.zstd; python_version < '3.14'"
 
-      - name: Select compatible Xcode
+      - name: Verify Xcode and iOS SDK
         shell: bash
         run: |
           set -euo pipefail
-          XCODE_APP="$(
-            ls -d /Applications/Xcode*.app 2>/dev/null |
-            sort -V |
-            tail -n 1
-          )"
-          test -n "$XCODE_APP"
-          sudo xcode-select --switch "$XCODE_APP"
+          XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / {print $2}')"
+          IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+
+          case "$XCODE_VERSION" in
+            27.*) ;;
+            *)
+              echo "::error::This workflow requires Xcode 27.x; found $XCODE_VERSION."
+              exit 1
+              ;;
+          esac
+
+          case "$IOS_SDK_VERSION" in
+            27.*) ;;
+            *)
+              echo "::error::This workflow requires the iOS 27 SDK; found $IOS_SDK_VERSION."
+              exit 1
+              ;;
+          esac
+
           xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          echo "iOS SDK: $IOS_SDK_VERSION"
 
       - name: Download game files and keys
         env:
